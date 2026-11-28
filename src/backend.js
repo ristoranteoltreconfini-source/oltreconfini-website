@@ -578,7 +578,7 @@ const API = {
   apiLeggi: (...a) => apiLeggi_(...a), apiSalva: (...a) => apiSalva_(...a), apiElimina: (...a) => apiElimina_(...a), apiSposta: (...a) => apiSposta_(...a),
   apiPizze: (...a) => apiPizze_(...a), apiSettLeggi: (...a) => apiSettLeggi_(...a), apiSettPubblica: (...a) => apiSettPubblica_(...a),
   apiCaricaFoto: (...a) => apiCaricaFoto_(...a), apiImpostazione: (...a) => apiImpostazione_(...a), apiPersone: (...a) => apiPersone_(...a), apiPersonaSalva: (...a) => apiPersonaSalva_(...a), apiPersonaTogli: (...a) => apiPersonaTogli_(...a), apiPersonaLink: (...a) => apiPersonaLink_(...a), apiTutto: (...a) => apiTutto_(...a), apiControllaIA: (...a) => apiControllaIA_(...a), apiOpinioni: (...a) => apiOpinioni_(...a), apiOpinioneStato: (...a) => apiOpinioneStato_(...a),
-  apiEsporta: (...a) => apiEsporta_(...a), apiPren: (...a) => apiPren_(...a), apiPrenSalva: (...a) => apiPrenSalva_(...a), apiPrenStato: (...a) => apiPrenStato_(...a), apiPrenAvvisi: (...a) => apiPrenAvvisi_(...a), apiRegistro: (...a) => apiRegistro_(...a), apiRegistroGiorni: (...a) => apiRegistroGiorni_(...a), apiStato: (...a) => apiStato_(...a), apiControllaSettIA: (...a) => apiControllaSettIA_(...a), apiParoleOk: (...a) => apiParoleOk_(...a), apiPrenStoria: (...a) => apiPrenStoria_(...a), apiImpostaUrl: (...a) => apiImpostaUrl_(...a), apiPrenPeriodo: (...a) => apiPrenPeriodo_(...a), apiRispondiGoogle: (...a) => apiRispondiGoogle_(...a), apiSincronizzaGoogle: () => gbpSincronizza_()
+  apiEsporta: (...a) => apiEsporta_(...a), apiPren: (...a) => apiPren_(...a), apiPrenSalva: (...a) => apiPrenSalva_(...a), apiPrenStato: (...a) => apiPrenStato_(...a), apiPrenAvvisi: (...a) => apiPrenAvvisi_(...a), apiRegistro: (...a) => apiRegistro_(...a), apiRegistroGiorni: (...a) => apiRegistroGiorni_(...a), apiStato: (...a) => apiStato_(...a), apiControllaSettIA: (...a) => apiControllaSettIA_(...a), apiParoleOk: (...a) => apiParoleOk_(...a), apiPrenStoria: (...a) => apiPrenStoria_(...a), apiImpostaUrl: (...a) => apiImpostaUrl_(...a), apiPrenPeriodo: (...a) => apiPrenPeriodo_(...a), apiRispondiGoogle: (...a) => apiRispondiGoogle_(...a), apiLeggiAgenda: (...a) => apiLeggiAgenda_(...a), apiSincronizzaGoogle: () => gbpSincronizza_()
 };
 // quale sezione serve per ogni operazione (null = basta essere nel pannello, 'G' = solo titolare o vice)
 const SEZ_DI = {piatti: 'piatti', categorie: 'piatti', eventi: 'eventi', avvisi: 'avvisi', vini: 'vini', bevande: 'bevande', faq: 'faq', prezzi: 'oggi', orari: 'orari', regole: 'orari'};
@@ -593,6 +593,7 @@ function permessoPer_(fn, a) {
     case 'apiCaricaFoto': return puo_('piatti') ? 'piatti' : 'avvisi';
     case 'apiImpostazione': return a[0] === 'Promemoria menù del giorno' ? 'oggi' : 'G';
     case 'apiOpinioni': case 'apiOpinioneStato': case 'apiEsporta': case 'apiRispondiGoogle': case 'apiSincronizzaGoogle': return 'opinioni';
+    case 'apiLeggiAgenda':
     case 'apiPren': case 'apiPrenSalva': case 'apiPrenStato': case 'apiPrenPeriodo': return 'pren';
     case 'apiTutto': return null;
     default: return 'G';            // persone, WhatsApp, avvisi, registro: solo titolare e vice
@@ -1435,6 +1436,33 @@ function prRecensioni_() {
     conLock_(() => { const l = prLeggi_(iso); l.forEach(b => { if (da.indexOf(b.id) >= 0 && !b.rv) { b.rv = 1; inviate.push(b); } }); prScrivi_(iso, l); });
     inviate.forEach(b => prAvvisa_(b, iso, 'recensione'));
   });
+}
+
+// foto di una pagina dell'agenda → elenco di prenotazioni da confermare (l'IA legge la scrittura a mano)
+async function apiLeggiAgenda_(b64, iso) {
+  ammesso_();
+  if (!iaAttiva_()) throw new Error('IA non configurata: manca la chiave.');
+  if (!b64 || String(b64).length > 8000000) throw new Error('Foto troppo grande.');
+  const prompt = ['È la foto di una pagina dell’agenda delle prenotazioni del ristorante Oltreconfini, scritta a mano, per il giorno ' + iso + '.',
+    'Estrai ogni prenotazione: ora (formato HH:MM; se scritto «19:00/15» usa la prima ora valida, es. 19:15 se è una correzione), nome, numero di persone, note.',
+    'Persone: un numero intero. Se c’è «6+6 bimbi» il totale è 12 e scrivi «6 adulti + 6 bambini» nelle note. Se il numero è corretto a penna, usa quello rimasto e segnalalo nelle note.',
+    'Note: allergie e intolleranze (es. celiaco), bambini, seggioloni, occasioni, tavolo. Ignora le righe completamente cancellate.',
+    'dubbio: true se nome, ora o persone sono difficili da leggere.',
+    'Rispondi solo con JSON: {"righe":[{"h":"20:00","nm":"Francesca","n":12,"no":"6 adulti + 6 bambini · 1 celiaco","dubbio":false}]}'].join('\n');
+  let ultimo = '';
+  for (const m of ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest']) {
+    try {
+      const r = await UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: {'x-goog-api-key': chiaveIA_()},
+        payload: JSON.stringify({contents: [{parts: [{text: prompt}, {inline_data: {mime_type: 'image/jpeg', data: String(b64)}}]}], generationConfig: {temperature: 0, responseMimeType: 'application/json'}})});
+      if (r.getResponseCode() !== 200) { ultimo = m + ' ' + r.getResponseCode(); continue; }
+      const j = JSON.parse(r.getContentText()), txt = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('');
+      const o = JSON.parse(txt.replace(/^\s*```(json)?/i, '').replace(/```\s*$/, ''));
+      const righe = (o.righe || []).slice(0, 60).map(x => ({h: String(x.h || '').match(/^\d{1,2}[:.]\d{2}$/) ? String(x.h).replace('.', ':').padStart(5, '0') : '', nm: String(x.nm || '').replace(/[<>]/g, '').slice(0, 60),
+        n: Math.max(1, Math.min(300, Math.round(+x.n) || 2)), no: String(x.no || '').replace(/[<>]/g, '').slice(0, 300), dubbio: !!x.dubbio})).filter(x => x.nm || x.h);
+      return {righe};
+    } catch (e) { ultimo = String(e.message || e).slice(0, 80); }
+  }
+  throw new Error('L’IA non è riuscita a leggere la foto (' + ultimo + '): riprova con una foto più nitida e dritta.');
 }
 function prStatistiche_() { try { return JSON.parse(PROP.getProperty('PR-STAT') || '{}'); } catch (e) { return {}; } }
 function prStatisticaInc_(iso, k) {

@@ -96,6 +96,9 @@ h3.sub{font:600 15px sans-serif;margin:16px 0 8px}
 .wd{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 2px;cursor:pointer;font:inherit}.wd:last-child{border-bottom:0}.wd b{display:block;font-weight:600}.wd span{color:var(--mist);font-size:14px}.wd em{color:#c0392b;font-style:normal;font-weight:600}.wd.oggi b{color:var(--gold)}
 .prg{border-top:1px solid var(--line);margin-top:12px;padding-top:4px}.prg summary{font-weight:600;padding:10px 0;cursor:pointer;color:var(--ink)}
 .pager{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;font-size:14px}.pager .btn{padding:9px 12px;font-size:14px}.pager .btn[disabled]{opacity:.4}
+.pn-fast{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}.pn-fast .btn{width:100%}.pn-dlg{max-height:88vh;overflow:auto;width:min(560px,100%)}.pn-dlg label{display:block;margin:12px 0 4px;font-weight:600}.pn-dlg input{width:100%;box-sizing:border-box}
+.pn-ore{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.pn-ore .btn{padding:10px 0}.pn-num{display:flex;align-items:center;gap:16px}.pn-num b{font-size:24px;min-width:34px;text-align:center}.pn-num .btn{width:56px;font-size:22px}.pn-dlg details{margin-top:12px}.pn-dlg details input{margin-top:8px}
+.pn-riga{display:grid;grid-template-columns:24px 92px 1fr 64px;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid #e7e1d4}.pn-riga .no{grid-column:2/5}.pn-riga.dub{background:#fff4cf}
 </style></head><body>
 <header><h1>Oltreconfini<small>Pannello</small></h1><nav id="tabs"></nav></header>
 <main id="main"></main><div id="toast"></div><div id="busy">Un attimo…</div>
@@ -489,7 +492,8 @@ function mostraPren(){(function(){
       '<div class="adb"><button class="btn gold" data-a="arr">✓ Arrivati</button>'+(tel?'<a class="btn light tel" href="tel:'+e(tel)+'" target="_blank" rel="noopener">📞 Chiama</a>':'')+
       (b.dac||d.ora>=b.m+d.cfg.avv?'<button class="btn light" data-a="arriva">Sta arrivando</button><button class="btn bad" data-a="lib">Libera</button>':'')+'</div></div>'}).join('')+
     '<p class="hint" style="margin:8px 0 0">Appena un tavolo si siede, tocca «Arrivati»: chi resta qui senza spunta viene controllato (email al cliente, poi «da contattare»).</p></div>';
-  h+='<button class="btn gold" id="pn-new" style="width:100%">+ Nuova prenotazione</button><p class="hint" style="margin-top:8px">Segna qui anche quelle al telefono o al banco: così il sito sa quanti posti restano e nessuno prenota due volte lo stesso tavolo.</p>';
+  h+='<div class="pn-fast"><button class="btn gold" id="pn-rapida">⚡ Rapida</button><button class="btn gold" id="pn-foto">📷 Dall’agenda</button></div>';
+  h+='<button class="btn light" id="pn-new" style="width:100%">+ Nuova prenotazione</button><p class="hint" style="margin-top:8px">Segna qui anche quelle al telefono o al banco: così il sito sa quanti posti restano e nessuno prenota due volte lo stesso tavolo.</p>';
   if(!d.lista.length)h+='<div class="card"><p class="hint">Nessuna prenotazione per questo giorno.</p></div>';
   [0,1].forEach(function(k){var L=d.lista.filter(function(b){return b.k===k});if(!L.length)return;
     h+='<div class="grp">'+sv[k]+'</div><div class="card" style="padding:4px 10px">'+L.map(function(b){var st=statoPren(b),att=b.s==='ok'||b.s==='arr';
@@ -501,7 +505,7 @@ function mostraPren(){(function(){
   $('#main').innerHTML=h;
   $('#pn-p').onclick=function(){pren(isoSposta(d.iso,-1))};$('#pn-n').onclick=function(){pren(isoSposta(d.iso,1))};if($('#pn-o'))$('#pn-o').onclick=function(){pren(d.oggi)};
   $('#pn-d').onchange=function(){if(this.value)pren(this.value)};
-  $('#pn-new').onclick=function(){schedaPren(null)};
+  $('#pn-new').onclick=function(){schedaPren(null)};$('#pn-rapida').onclick=prRapida;$('#pn-foto').onclick=prFoto;
   badgePren();vistaAttiva();
   if($('#pn-reg'))$('#pn-reg').onclick=function(){$('#main').innerHTML='<h2>Registro delle prenotazioni</h2><p><a href="#" id="rg-back">← Torna alle prenotazioni</a></p><div class="card" id="reg" data-pren="1"><p class="hint">Carico…</p></div>';$('#rg-back').onclick=function(ev){ev.preventDefault();mostraPren()};mostraRegistro({})};
   $('#main').onclick=function(ev){var ax=ev.target.closest('.adx');
@@ -1071,5 +1075,36 @@ var OGGI=null;try{PIZZE=JSON.parse(localStorage.getItem('pn1-pizze')||'[]')}catc
   if(!G){Object.keys(SEZ).forEach(function(k){var base=k==='categorie'?'piatti':k;if(k==='impost'||PERM.sezioni.indexOf(base)<0)delete SEZ[k]})}
   if(!SEZ[cur])cur=Object.keys(SEZ).filter(function(k){return !SEZ[k].nascosta})[0]||'pren';
   if(G||PERM.sezioni.some(function(k){return ['oggi','orari','piatti','eventi','avvisi','vini','bevande','faq'].indexOf(k)>=0}))precarica()})();
+
+// ===== prenotazioni veloci: ⚡ rapida (orario, nome, persone) e 📷 foto dell'agenda letta dall'IA =====
+function prRicarica(r){if(r&&r.lista){PR=r;mostraPren()}else call('apiPren',[PR.iso],function(x){PR=x;mostraPren()})}
+function prSalvaUna(o,forza,ok){call('apiPrenSalva',[PR.iso,o,null,forza],function(r){if(r&&r.avvisi&&!forza){chiedi({t:'Controlla',d:r.avvisi.join(' '),ok:'Salva lo stesso'},function(v){if(v==='ok')prSalvaUna(o,true,ok)});return}ok(r)})}
+function prDlg(html){var w=document.createElement('div');w.className='dlg';w.innerHTML='<div class="dlg-b pn-dlg">'+html+'</div>';document.body.appendChild(w);w.addEventListener('click',function(ev){if(ev.target===w)w.remove()});return w}
+function prRapida(){var sl=(PR&&PR.slot||[]),n=2,h='';
+  var w=prDlg('<b>⚡ Prenotazione rapida</b><p class="hint">'+e(dataLunga?dataLunga(PR.iso):PR.iso)+'</p><label>Ora</label><div class="pn-ore">'+(sl.length?sl.map(function(s){return '<button type="button" class="btn light" data-h="'+s.h+'"'+(s.liberi<=0?' style="opacity:.45"':'')+'>'+s.h+'</button>'}).join(''):'<input type="time" id="rq-hh" step="900">')+'</div>'+
+    '<label>Nome</label><input id="rq-nm" autocomplete="off" placeholder="Es. Rossi">'+
+    '<label>Persone</label><div class="pn-num"><button type="button" class="btn light" data-d="-1">−</button><b id="rq-n">2</b><button type="button" class="btn light" data-d="1">+</button></div>'+
+    '<details><summary>Altro: telefono, note</summary><input id="rq-tel" type="tel" placeholder="Telefono (facoltativo)"><input id="rq-no" placeholder="Note (bambini, celiaco…)"></details>'+
+    '<div class="dlg-r"><button class="btn light" data-x>Annulla</button><button class="btn gold" id="rq-ok">Salva</button></div>');
+  w.querySelectorAll('[data-h]').forEach(function(b){b.onclick=function(){h=b.dataset.h;w.querySelectorAll('[data-h]').forEach(function(x){x.classList.toggle('gold',x===b);x.classList.toggle('light',x!==b)})}});
+  w.querySelectorAll('[data-d]').forEach(function(b){b.onclick=function(){n=Math.max(1,Math.min(99,n+ +b.dataset.d));w.querySelector('#rq-n').textContent=n}});
+  w.querySelector('[data-x]').onclick=function(){w.remove()};
+  w.querySelector('#rq-ok').onclick=function(){var hh=h||(w.querySelector('#rq-hh')||{}).value||'',nm=w.querySelector('#rq-nm').value.trim();
+    if(!hh){toast('Scegli l’ora');return}if(nm.length<2){toast('Scrivi il nome');w.querySelector('#rq-nm').focus();return}
+    prSalvaUna({h:hh,nm:nm,n:n,tel:w.querySelector('#rq-tel').value.trim(),no:w.querySelector('#rq-no').value.trim()},false,function(r){w.remove();toast('Salvata ✓ '+hh+' · '+nm+' · '+n);prRicarica(r)})}}
+function prFoto(){var inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+  inp.onchange=function(){var f=inp.files[0];if(!f)return;var url=URL.createObjectURL(f),im=new Image();
+    im.onload=function(){var r=Math.min(1,1800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
+      toast('Leggo l’agenda… (qualche secondo)');call('apiLeggiAgenda',[c.toDataURL('image/jpeg',.85).split(',')[1],PR.iso],prConferma)};
+    im.onerror=function(){toast('Questa foto non si apre: provane un’altra')};im.src=url};
+  inp.click()}
+function prConferma(res){var R=(res&&res.righe)||[];if(!R.length){toast('Non ho trovato prenotazioni nella foto: riprova più vicino e dritto');return}
+  var w=prDlg('<b>📷 Dall’agenda: '+R.length+' prenotazioni</b><p class="hint">'+e(dataLunga?dataLunga(PR.iso):PR.iso)+' · controlla e correggi, poi salva. In giallo quelle difficili da leggere.</p>'+
+    R.map(function(x,i){return '<div class="pn-riga'+(x.dubbio?' dub':'')+'" data-i="'+i+'"><input type="checkbox" checked><input type="time" step="300" value="'+e(x.h)+'"><input class="nm" value="'+e(x.nm)+'"><input type="number" min="1" max="300" value="'+x.n+'"><input class="no" placeholder="note" value="'+e(x.no)+'"></div>'}).join('')+
+    '<div class="dlg-r"><button class="btn light" data-x>Annulla</button><button class="btn gold" id="ag-ok">Salva le selezionate</button></div>');
+  w.querySelector('[data-x]').onclick=function(){w.remove()};
+  w.querySelector('#ag-ok').onclick=function(){var L=[].map.call(w.querySelectorAll('.pn-riga'),function(d){var q=d.querySelectorAll('input');return q[0].checked&&q[1].value&&q[2].value.trim()?{h:q[1].value,nm:q[2].value.trim(),n:+q[3].value||2,no:'Dall’agenda'+(q[4].value.trim()?' · '+q[4].value.trim():''),tel:''}:null}).filter(Boolean);
+    if(!L.length){toast('Nessuna riga selezionata');return}w.remove();var fatte=0;
+    (function prossima(){if(!L.length){toast('Salvate ✓ '+fatte+' prenotazioni');prRicarica();return}call('apiPrenSalva',[PR.iso,L.shift(),null,true],function(){fatte++;prossima()},function(){prossima()})})()}}
 tabs();apri();
 </script></body></html>
