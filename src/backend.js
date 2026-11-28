@@ -1496,7 +1496,7 @@ async function apiPrenSalva_(iso, r, id, forza) {
     if (avvisi.length && !forza) return {avvisi};
     let b;
     if (vecchia) { b = vecchia; const cambia = b.m !== mm || b.n !== n; Object.assign(b, {m: mm, k, n, nm, tel, em, no, al: !!r.al, tv}); if (cambia) { b.r = 0; b.w = 0; b.eta = 0; } b.cambiata = cambia; }
-    else { b = {id: Utilities.getUuid().replace(/-/g, '').toLowerCase().slice(0, 32), m: mm, k, n, nm, tel, em, no, al: !!r.al, lg: 'it', o: 'p', s: 'ok', ca: now.abs, r: 0, w: 0, eta: 0, tv, by: CHI ? CHI.email : ''}; if (!tel && !em) b.fx = 1;   // senza recapiti: niente controlli automatici di ritardo lista.push(b); }
+    else { b = {id: Utilities.getUuid().replace(/-/g, '').toLowerCase().slice(0, 32), m: mm, k, n, nm, tel, em, no, al: !!r.al, lg: 'it', o: 'p', s: 'ok', ca: now.abs, r: 0, w: 0, eta: 0, tv, by: CHI ? CHI.email : ''}; if (!tel && !em) b.fx = 1; /* senza recapiti: niente controlli automatici di ritardo */ lista.push(b); }
     prScrivi_(iso, lista); return {b, nuova: !vecchia};
   });
   if (res.avvisi) return {avvisi: res.avvisi};
