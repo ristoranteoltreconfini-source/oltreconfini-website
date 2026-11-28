@@ -1105,6 +1105,6 @@ function prConferma(res){var R=(res&&res.righe)||[];if(!R.length){toast('Non ho 
   w.querySelector('[data-x]').onclick=function(){w.remove()};
   w.querySelector('#ag-ok').onclick=function(){var L=[].map.call(w.querySelectorAll('.pn-riga'),function(d){var q=d.querySelectorAll('input');return q[0].checked&&q[1].value&&q[2].value.trim()?{h:q[1].value,nm:q[2].value.trim(),n:+q[3].value||2,no:'Dall’agenda'+(q[4].value.trim()?' · '+q[4].value.trim():''),tel:''}:null}).filter(Boolean);
     if(!L.length){toast('Nessuna riga selezionata');return}w.remove();var fatte=0;
-    (function prossima(){if(!L.length){toast('Salvate ✓ '+fatte+' prenotazioni');prRicarica();return}call('apiPrenSalva',[PR.iso,L.shift(),null,true],function(){fatte++;prossima()},function(){prossima()})})()}}
+    (function prossima(){if(!L.length){toast('Salvate ✓ '+fatte+' prenotazioni');prRicarica();return}var o=L.shift();call('apiPrenSalva',[PR.iso,o,null,false],function(r){if(r&&r.avvisi){call('apiPrenSalva',[PR.iso,o,null,true],function(){fatte++;prossima()},function(){prossima()});return}fatte++;prossima()},function(){prossima()})})()}}
 tabs();apri();
 </script></body></html>
