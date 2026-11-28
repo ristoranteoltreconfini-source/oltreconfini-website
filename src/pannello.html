@@ -624,7 +624,7 @@ function mostraOggi(o){(function(){
   '<h2>Menù della settimana</h2>'+
   '<div class="pnav"><button class="btn light" id="sw-p" aria-label="Settimana prima">‹</button><div class="sw-t"><b>'+nome+'</b><span>da lunedì '+dataLunga(o.lun)+' a sabato '+dataLunga(spostaIso(o.lun,5))+'</span></div><button class="btn light" id="sw-n" aria-label="Settimana dopo">›</button></div>'+
   (o.pubblicata?'<div class="state ok">Sul sito ✓ — puoi cambiarla quando vuoi.</div>':'<div class="state no">Non ancora scritta.</div>')+
-  '<p class="hint">Un piatto per riga. Il sito mostra il menù del giorno e, sotto, quello degli altri giorni. Un giorno vuoto non compare.</p><div id="sw-ck"></div>'+
+  '<p class="hint">Un piatto per riga. Il sito mostra il menù del giorno e, sotto, quello degli altri giorni. Un giorno vuoto non compare.</p><div id="sw-ck"></div><div class="row" style="margin:0 0 12px"><button class="btn gold" id="sw-foto" style="width:100%">📷 Dalla foto del menù</button></div>'+
   o.giorni.map(function(d,i){var pass=d.iso<o.oggi,oggiQ=d.iso===o.oggi;
     return '<div class="card sw-g'+(pass?' pass':'')+(oggiQ?' oggiq':'')+'"><div class="sw-h"><b>'+d.nome+' '+dataLunga(d.iso)+'</b>'+(oggiQ?'<span class="tag">oggi</span>':'')+(pass?'<span class="tag grey">passato</span>':'')+
       (i?'<button class="btn mini light" data-cp="'+i+'">Copia da '+o.giorni[i-1].nome.toLowerCase()+'</button>':'')+'</div>'+
@@ -673,6 +673,7 @@ function mostraOggi(o){(function(){
     if(o.lun===o.corrente){OGGI=o;memo('__oggi')}
     accoda('oggi','apiSettPubblica',[o.lun,P],function(r){if(r&&r.lun===r.corrente){OGGI=r;memo('__oggi')}});mostraOggi(o);toast(o.pubblicata?'Settimana pubblicata ✓':'Settimana tolta dal sito')};
   $('#pub').onclick=function(){pubblica(leggi())};
+  $('#sw-foto').onclick=function(){menuFoto(o)};
   $('#prom').onchange=function(){var on=this.checked,val=on?'sì':'no';
     if(DATA.regole){var r=DATA.regole.rows.filter(function(x){return /^promemoria/i.test(x[kC0]||'')})[0];if(r)r[kV0]=val;else{var n={};n[kC0]='Promemoria menù del giorno';n[kV0]=val;DATA.regole.rows.push(n)}}
     accoda('regole','apiImpostazione',['Promemoria menù del giorno',val]);toast(on?'Promemoria acceso':'Promemoria spento');mostraOggi(o)};
@@ -1106,5 +1107,24 @@ function prConferma(res){var R=(res&&res.righe)||[];if(!R.length){toast('Non ho 
   w.querySelector('#ag-ok').onclick=function(){var L=[].map.call(w.querySelectorAll('.pn-riga'),function(d){var q=d.querySelectorAll('input');return q[0].checked&&q[1].value&&q[2].value.trim()?{h:q[1].value,nm:q[2].value.trim(),n:+q[3].value||2,no:'Dall’agenda'+(q[4].value.trim()?' · '+q[4].value.trim():''),tel:''}:null}).filter(Boolean);
     if(!L.length){toast('Nessuna riga selezionata');return}w.remove();var fatte=0;
     (function prossima(){if(!L.length){toast('Salvate ✓ '+fatte+' prenotazioni');prRicarica();return}var o=L.shift();call('apiPrenSalva',[PR.iso,o,null,false],function(r){if(r&&r.avvisi){call('apiPrenSalva',[PR.iso,o,null,true],function(){fatte++;prossima()},function(){prossima()});return}fatte++;prossima()},function(){prossima()})})()}}
+
+// ===== menù della settimana dalla foto del foglio: l'IA riempie le caselle, poi si controlla e si pubblica =====
+function menuFoto(o){var inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+  inp.onchange=function(){var f=inp.files[0];if(!f)return;var url=URL.createObjectURL(f),im=new Image();
+    im.onload=function(){var r=Math.min(1,1800/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
+      toast('Leggo il menù… (qualche secondo)');call('apiLeggiMenu',[c.toDataURL('image/jpeg',.85).split(',')[1]],function(res){menuRiempi(o,res)})};
+    im.onerror=function(){toast('Questa foto non si apre: provane un’altra')};im.src=url};
+  inp.click()}
+function menuRiempi(o,res){var G=(res&&res.giorni)||[];if(!G.some(function(d){return d.primi.length||d.secondi.length})&&!(res&&res.unico)){toast('Non ho trovato piatti nella foto: riprova più vicino e dritto');return}
+  var metti=function(i,d){var p=$('#p'+i),s=$('#s'+i);if(!p||!s)return;p.value=d.primi.join('\n');s.value=d.secondi.join('\n');p.closest('.sw-g').style.outline='2px solid #c9ae7c'},fine=function(i){
+    if(res.unico){var u=document.querySelector('#prezzi input[data-c]');if(u){u.value=res.unico;u.style.outline='2px solid #c9ae7c'}}
+    var el=i>=0?$('#p'+i):null;if(el)el.scrollIntoView({behavior:'smooth',block:'center'});
+    toast('Fatto: controlla i piatti e tocca «Pubblica la settimana»'+(res.unico?' e, sotto, «Salva i prezzi» per il piatto unico':''))};
+  var conGiorno=G.filter(function(d){return d.g>=0});
+  if(conGiorno.length){conGiorno.forEach(function(d){metti(d.g,d)});fine(conGiorno[0].g);return}
+  var d=G[0]||{primi:[],secondi:[]},oggi=-1;o.giorni.forEach(function(x,i){if(x.iso===o.oggi)oggi=i});if(oggi<0)oggi=0;
+  var w=document.createElement('div');w.className='dlg';w.innerHTML='<div class="dlg-b"><b>A quale giorno è questo menù?</b><p>'+e(d.primi.concat(d.secondi).slice(0,4).join(' · '))+'…</p><select id="mf-g">'+o.giorni.map(function(x,i){return '<option value="'+i+'"'+(i===oggi?' selected':'')+'>'+x.nome+' '+dataLunga(x.iso)+'</option>'}).join('')+'</select><div class="dlg-r"><button class="btn light" data-v="no">Annulla</button><button class="btn gold" data-v="ok">Metti nel menù</button></div></div>';
+  document.body.appendChild(w);w.querySelector('[data-v=no]').onclick=function(){w.remove()};
+  w.querySelector('[data-v=ok]').onclick=function(){var i=+w.querySelector('#mf-g').value;w.remove();if(d.primi.length||d.secondi.length)metti(i,d);fine(i)}}
 tabs();apri();
 </script></body></html>

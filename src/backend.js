@@ -578,7 +578,7 @@ const API = {
   apiLeggi: (...a) => apiLeggi_(...a), apiSalva: (...a) => apiSalva_(...a), apiElimina: (...a) => apiElimina_(...a), apiSposta: (...a) => apiSposta_(...a),
   apiPizze: (...a) => apiPizze_(...a), apiSettLeggi: (...a) => apiSettLeggi_(...a), apiSettPubblica: (...a) => apiSettPubblica_(...a),
   apiCaricaFoto: (...a) => apiCaricaFoto_(...a), apiImpostazione: (...a) => apiImpostazione_(...a), apiPersone: (...a) => apiPersone_(...a), apiPersonaSalva: (...a) => apiPersonaSalva_(...a), apiPersonaTogli: (...a) => apiPersonaTogli_(...a), apiPersonaLink: (...a) => apiPersonaLink_(...a), apiTutto: (...a) => apiTutto_(...a), apiControllaIA: (...a) => apiControllaIA_(...a), apiOpinioni: (...a) => apiOpinioni_(...a), apiOpinioneStato: (...a) => apiOpinioneStato_(...a),
-  apiEsporta: (...a) => apiEsporta_(...a), apiPren: (...a) => apiPren_(...a), apiPrenSalva: (...a) => apiPrenSalva_(...a), apiPrenStato: (...a) => apiPrenStato_(...a), apiPrenAvvisi: (...a) => apiPrenAvvisi_(...a), apiRegistro: (...a) => apiRegistro_(...a), apiRegistroGiorni: (...a) => apiRegistroGiorni_(...a), apiStato: (...a) => apiStato_(...a), apiControllaSettIA: (...a) => apiControllaSettIA_(...a), apiParoleOk: (...a) => apiParoleOk_(...a), apiPrenStoria: (...a) => apiPrenStoria_(...a), apiImpostaUrl: (...a) => apiImpostaUrl_(...a), apiPrenPeriodo: (...a) => apiPrenPeriodo_(...a), apiRispondiGoogle: (...a) => apiRispondiGoogle_(...a), apiLeggiAgenda: (...a) => apiLeggiAgenda_(...a), apiSincronizzaGoogle: () => gbpSincronizza_()
+  apiEsporta: (...a) => apiEsporta_(...a), apiPren: (...a) => apiPren_(...a), apiPrenSalva: (...a) => apiPrenSalva_(...a), apiPrenStato: (...a) => apiPrenStato_(...a), apiPrenAvvisi: (...a) => apiPrenAvvisi_(...a), apiRegistro: (...a) => apiRegistro_(...a), apiRegistroGiorni: (...a) => apiRegistroGiorni_(...a), apiStato: (...a) => apiStato_(...a), apiControllaSettIA: (...a) => apiControllaSettIA_(...a), apiParoleOk: (...a) => apiParoleOk_(...a), apiPrenStoria: (...a) => apiPrenStoria_(...a), apiImpostaUrl: (...a) => apiImpostaUrl_(...a), apiPrenPeriodo: (...a) => apiPrenPeriodo_(...a), apiRispondiGoogle: (...a) => apiRispondiGoogle_(...a), apiLeggiAgenda: (...a) => apiLeggiAgenda_(...a), apiLeggiMenu: (...a) => apiLeggiMenu_(...a), apiSincronizzaGoogle: () => gbpSincronizza_()
 };
 // quale sezione serve per ogni operazione (null = basta essere nel pannello, 'G' = solo titolare o vice)
 const SEZ_DI = {piatti: 'piatti', categorie: 'piatti', eventi: 'eventi', avvisi: 'avvisi', vini: 'vini', bevande: 'bevande', faq: 'faq', prezzi: 'oggi', orari: 'orari', regole: 'orari'};
@@ -587,7 +587,7 @@ function permessoPer_(fn, a) {
     case 'apiLeggi': return a[0] === 'regole' ? null : SEZ_DI[a[0]] || 'G';
     case 'apiSalva': case 'apiElimina': case 'apiSposta': return SEZ_DI[a[0]] || 'G';
     case 'apiControllaIA': return SEZ_DI[a[0]] || 'G';
-    case 'apiSettLeggi': case 'apiSettPubblica': case 'apiControllaSettIA': return 'oggi';
+    case 'apiSettLeggi': case 'apiSettPubblica': case 'apiControllaSettIA': case 'apiLeggiMenu': return 'oggi';
     case 'apiParoleOk': return null;
     case 'apiPizze': return puo_('piatti') ? 'piatti' : puo_('avvisi') ? 'avvisi' : 'oggi';
     case 'apiCaricaFoto': return puo_('piatti') ? 'piatti' : 'avvisi';
@@ -1463,6 +1463,34 @@ async function apiLeggiAgenda_(b64, iso) {
     } catch (e) { ultimo = String(e.message || e).slice(0, 80); }
   }
   throw new Error('L’IA non è riuscita a leggere la foto (' + ultimo + '): riprova con una foto più nitida e dritta.');
+}
+
+// IA che legge una foto e risponde in JSON
+async function iaFoto_(prompt, b64) {
+  if (!iaAttiva_()) throw new Error('IA non configurata: manca la chiave.');
+  if (!b64 || String(b64).length > 8000000) throw new Error('Foto troppo grande.');
+  let ultimo = '';
+  for (const m of ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest']) {
+    try {
+      const r = await UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + m + ':generateContent', {method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: {'x-goog-api-key': chiaveIA_()},
+        payload: JSON.stringify({contents: [{parts: [{text: prompt}, {inline_data: {mime_type: 'image/jpeg', data: String(b64)}}]}], generationConfig: {temperature: 0, responseMimeType: 'application/json'}})});
+      if (r.getResponseCode() !== 200) { ultimo = m + ' ' + r.getResponseCode(); continue; }
+      const j = JSON.parse(r.getContentText()), txt = ((((j.candidates || [])[0] || {}).content || {}).parts || []).map(p => p.text || '').join('');
+      return JSON.parse(txt.replace(/^\s*```(json)?/i, '').replace(/```\s*$/, ''));
+    } catch (e) { ultimo = String(e.message || e).slice(0, 80); }
+  }
+  throw new Error('L’IA non è riuscita a leggere la foto (' + ultimo + '): riprova con una foto più nitida e dritta.');
+}
+// foto del foglio del menù (di un giorno o della settimana) → primi, secondi, piatto unico
+async function apiLeggiMenu_(b64) {
+  ammesso_();
+  const o = await iaFoto_(['È la foto del foglio del menù del pranzo di lavoro del ristorante Oltreconfini (un giorno solo oppure la settimana).',
+    'Estrai i primi e i secondi. Se il foglio indica i giorni (lunedì…sabato), dividi per giorno; altrimenti metti tutto in un solo elemento con giorno "".',
+    'Scrivi i piatti con l’iniziale maiuscola e il resto minuscolo (non tutto maiuscolo), correggendo gli accenti (es. «ragù», «caffè»). Un piatto per elemento, senza prezzi.',
+    'Se c’è un «piatto unico della settimana», mettilo in "unico" (solo il nome del piatto). Ignora le formule e i prezzi.',
+    'Rispondi solo con JSON: {"giorni":[{"giorno":"lunedì","primi":["…"],"secondi":["…"]}],"unico":""}'].join('\n'), b64);
+  const G = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato'], pul = a => (Array.isArray(a) ? a : []).map(x => String(x || '').replace(/[<>]/g, '').trim().slice(0, 120)).filter(Boolean).slice(0, 8);
+  return {giorni: (o.giorni || []).slice(0, 6).map(d => ({g: G.indexOf(String(d.giorno || '').toLowerCase().normalize('NFC').replace('lunedi', 'lunedì').replace('martedi', 'martedì').replace('mercoledi', 'mercoledì').replace('giovedi', 'giovedì').replace('venerdi', 'venerdì')), primi: pul(d.primi), secondi: pul(d.secondi)})), unico: String(o.unico || '').replace(/[<>]/g, '').trim().slice(0, 120)};
 }
 function prStatistiche_() { try { return JSON.parse(PROP.getProperty('PR-STAT') || '{}'); } catch (e) { return {}; } }
 function prStatisticaInc_(iso, k) {
