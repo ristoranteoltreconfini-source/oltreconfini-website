@@ -368,7 +368,7 @@ function mostraPersone(R){var box=$('#pers');if(!box)return;var L=R.persone,NOMI
     box.insertAdjacentHTML('beforeend',h);$('#pp-new').style.display='none';$('#ppf').scrollIntoView({block:'center'});
     var sez=function(){var r=$('#pp-r');$('#pp-sez').style.display=!r||r.value!=='personale'?'none':''};if($('#pp-r'))$('#pp-r').onchange=sez;sez();
     $('#pp-no').onclick=function(){mostraPersone(R)};
-    $('#pp-ok').onclick=function(){var m=nuovo?$('#pp-m').value.trim().toLowerCase():p.email,ru=p.ruolo==='admin'?'admin':($('#pp-r')?$('#pp-r').value:p.ruolo),
+    $('#pp-ok').onclick=function(){var m=nuovo?$('#pp-m').value.trim().toLowerCase():p.email,ru=p.ruolo==='admin'||p.io?p.ruolo:($('#pp-r')?$('#pp-r').value:p.ruolo),
       sz=[].map.call(document.querySelectorAll('#pp-sez input:checked'),function(x){return x.value});
       if(!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(m)){toast('Email non valida');return}if(nuovo&&L.some(function(x){return x.email===m})){toast('C’è già');return}
       if(ru==='personale'&&!sz.length){toast('Scegli almeno una sezione');return}
