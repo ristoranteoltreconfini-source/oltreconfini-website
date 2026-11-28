@@ -1358,6 +1358,7 @@ function prAzione_(d) {
     });
   } catch (e) { return {ok: false, err: 'occupato'}; }
   if (res.err) return {ok: false, err: res.err};
+  if (d.a === 'annulla' && g === now.g) (AMB.pushCoda = AMB.pushCoda || []).push({titolo: '❌ Disdetta per oggi', testo: 'Oggi ' + labPr_(res.b.m) + ' · ' + res.b.n + (res.b.n === 1 ? ' persona' : ' persone') + ' · ' + (String(res.b.nm || '').split(/\s+/)[0] + (String(res.b.nm || '').split(/\s+/)[1] ? ' ' + String(res.b.nm).split(/\s+/)[1][0] + '.' : '')) + ' ha annullato: il tavolo è libero.', url: '/pannello?t=pren', tag: 'ann-' + res.b.id});
   if (d.a === 'annulla') { prAvvisa_(res.b, p.iso, 'annullata', cfg); if (g === now.g && cfg.avvisa) prAvvisaLocale_(p.iso, res.b, 'Prenotazione annullata dal cliente'); }
   else if (res.eraDac) prPersonale_(p.iso, res.b, d.a === 'qui' ? 'qui' : 'risposto');
   registra_({annulla: 'Annullata dal cliente', arrivo: 'Il cliente ha risposto: sta arrivando', qui: 'Il cliente ha segnalato: già al ristorante'}[d.a], 'Prenotazioni', codPr_(res.b.id) + ' · ' + p.iso.split('-').reverse().join('/') + ' ' + labPr_(res.b.m) + ' · ' + res.b.n + ' persone', ['Cliente (link dell’email)', '']);
@@ -1399,6 +1400,7 @@ function prControlla() {
       });
     } catch (e) { return; }
     mail.forEach(([b, tipo]) => { if (fatti[b.id]) prAvvisa_(b, iso, tipo, cfg); });
+    staff.forEach(([b, tipo]) => { if (fatti[b.id] && tipo === 'dac') (AMB.pushCoda = AMB.pushCoda || []).push({titolo: '⚠️ Da contattare', testo: (b.nm || '') + ' · ' + labPr_(b.m) + ' · ' + b.n + (b.n === 1 ? ' persona' : ' persone') + ': non è arrivato e non ha risposto. Chiamalo.', url: '/pannello?t=pren', tag: 'dac-' + b.id}); });
     staff.forEach(([b, tipo]) => { if (fatti[b.id]) { prPersonale_(iso, b, tipo); registra_(tipo === 'dac' ? 'Da contattare (ritardo senza risposta)' : 'Tavolo liberato in automatico', 'Prenotazioni', codPr_(b.id) + ' · ' + iso.split('-').reverse().join('/') + ' ' + labPr_(b.m) + ' · ' + b.n + ' persone', ['Sistema (controllo automatico)', '']); } });
   });
 }

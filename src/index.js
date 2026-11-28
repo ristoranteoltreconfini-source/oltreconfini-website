@@ -45,7 +45,7 @@ export class Oltreconfini extends DurableObject {
     const pc = AMB.pushCoda || []; AMB.pushCoda = [];
     if (pc.length) this.ctx.waitUntil((async () => { try { this._pronto();
       const em = B.persone_().filter(x => B.puoP_(x, 'pren')).map(x => x.email);
-      for (const p of pc) { const d = B.dataPr_(B.giornoPr_(p.iso), 'it');
+      for (const p of pc) { if (p.titolo) { await invia(em, p, this.env.OWNER_EMAIL || 'info@oltreconfini.it'); continue; } const d = B.dataPr_(B.giornoPr_(p.iso), 'it');
         await invia(em, { titolo: '🍽 Nuova prenotazione', testo: d.charAt(0).toUpperCase() + d.slice(1) + ' · ' + p.h + ' · ' + p.n + (p.n === 1 ? ' persona' : ' persone') + ' · ' + p.nm, url: '/pannello?t=pren', tag: 'pren-' + p.iso + p.h }, this.env.OWNER_EMAIL || 'info@oltreconfini.it'); }
     } catch (e) { console.log('push', e.message); } })());
     const lavoro = (async () => {
