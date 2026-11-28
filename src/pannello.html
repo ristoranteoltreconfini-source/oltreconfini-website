@@ -549,7 +549,7 @@ function schedaPren(b){(function(){
   $('#pf-d').onchange=function(){var v=this.value;if(!v)return;giorno=v;call('apiPren',[v],function(x){PRF=x;var cur=oraSel();$('#pf-h').innerHTML=opz(x.slot,cur);if(!x.servizi[0]&&!x.servizi[1])toast('Quel giorno risulta chiuso')})};
   function salva(forza){var r={h:oraSel(),n:$('#pf-n').value,nm:$('#pf-nm').value,tel:$('#pf-tel').value,em:$('#pf-em').value,tv:$('#pf-tv').value,no:$('#pf-no').value,al:$('#pf-al').checked};
     if(!r.h){toast('Scegli l’orario');return}if(!(+r.n>=1)){toast('Indica quante persone');return}if(r.nm.trim().length<2){toast('Scrivi il nome');return}
-    if(!telOk(r.tel)){toast('Telefono non valido: cellulare (3…) o fisso (0…); se estero con il prefisso +');return}
+    if(r.tel&&!telOk(r.tel)){toast('Telefono non valido: cellulare (3…) o fisso (0…); se estero con il prefisso +');return}
     r.em=String(r.em||'').trim();if(r.em&&!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(r.em)){toast('L’email non sembra giusta: correggila o lasciala vuota');$('#pf-em').focus();return}
     // spostata a un altro giorno: si crea nel nuovo giorno e si annulla la vecchia
     var spostata=!nuova&&giorno!==d.iso;
