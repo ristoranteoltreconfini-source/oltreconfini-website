@@ -470,7 +470,7 @@ function apiParoleOk_(lista) {
 /* =========================== PERSONE (dal pannello) =========================== */
 function salvaPersone_(p) { PROP.setProperty('PERSONE', JSON.stringify(p)); }
 function apiPersone_() { soloGestore_(); const o = proprietario_(), ch = chiavi_();
-  return {io: CHI.email, mioRuolo: CHI.ruolo, nomi: SEZIONI_PANNELLO, persone: persone_().map(x => ({email: x.email, nome: x.nome || '', ruolo: x.ruolo, sezioni: x.sezioni, promemoria: !!x.promemoria, titolare: x.email === o, link: !!ch[x.email], io: CHI.email === x.email}))}; }
+  return {io: CHI.email, mioRuolo: CHI.ruolo, nomi: SEZIONI_PANNELLO, persone: persone_().map(x => ({email: x.email, nome: x.nome || '', ruolo: x.ruolo, sezioni: x.sezioni, promemoria: !!x.promemoria, copia: x.copia !== false, titolare: x.email === o, link: !!ch[x.email], io: CHI.email === x.email}))}; }
 // chi può toccare chi: il titolare tutti (tranne diventare un secondo titolare), il vice solo il personale
 function puoGestire_(x) { if (!x) return true; if (CHI.ruolo === 'admin') return x.ruolo !== 'admin' || x.email === CHI.email; return x.ruolo === 'personale' || x.email === CHI.email; }
 function apiPersonaSalva_(email, dati) {
@@ -487,7 +487,7 @@ function apiPersonaSalva_(email, dati) {
     if (ruolo === 'vice' && CHI.ruolo !== 'admin') throw new Error('Solo il titolare può nominare un vice.');
     if (x && x.ruolo === 'admin') ruolo = 'admin';
     if (ruolo === 'personale' && !sezioni.length) throw new Error('Scegli almeno una sezione.');
-    const v = {email, nome, ruolo, sezioni: ruolo === 'personale' ? sezioni : Object.keys(SEZIONI_PANNELLO), promemoria: !!dati.promemoria};
+    const v = {email, nome, ruolo, sezioni: ruolo === 'personale' ? sezioni : Object.keys(SEZIONI_PANNELLO), promemoria: !!dati.promemoria, copia: dati.copia !== false};
     if (x) Object.assign(x, v); else p.push(v);
     salvaPersone_(p);
     if (nuovo) mandaLink_(false, false, email);
@@ -1182,7 +1182,7 @@ function prMail_(b, iso, tipo, cfg) {
 // copia di ogni nuova prenotazione dal sito a chi ha il ruolo Titolare o Vice (con i dati per poter richiamare il cliente)
 function prRespOra_(iso, b, cfg) {
   try {
-    const a = persone_().filter(x => x.ruolo === 'admin' || x.ruolo === 'vice').map(x => x.email), o = proprietario_(); if (o && a.indexOf(o) < 0) a.push(o);
+    const P = persone_(), a = P.filter(x => (x.ruolo === 'admin' || x.ruolo === 'vice') && x.copia !== false).map(x => x.email), o = proprietario_(), po = P.find(x => x.email === o); if (o && a.indexOf(o) < 0 && !(po && po.copia === false)) a.push(o);   // ognuno può toglierla (Persone)
     if (!a.length) return;
     const data = dataPr_(giornoPr_(iso), 'it'), D = data.charAt(0).toUpperCase() + data.slice(1), ora = labPr_(b.m), pers = b.n + (b.n === 1 ? ' persona' : ' persone');
     const righe = ['<b>' + esc(b.nm || '') + '</b>', b.tel ? '<a href="tel:' + esc(String(b.tel).replace(/[^\d+]/g, '')) + '" style="color:#9a7b45">' + esc(b.tel) + '</a>' : '', b.em ? esc(b.em) : '', b.no ? 'Note: ' + esc(b.no) : ''].filter(Boolean);
