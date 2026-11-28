@@ -484,7 +484,7 @@ function apiPersonaSalva_(email, dati) {
     const p = persone_(), x = p.find(y => y.email === email), nuovo = !x;
     if (!puoGestire_(x)) throw new Error('Il vice può gestire solo il personale.');
     if (x && x.email === CHI.email && x.ruolo !== (x.ruolo === 'admin' ? 'admin' : ruolo)) throw new Error('Non puoi cambiare il tuo ruolo.');
-    if (ruolo === 'vice' && CHI.ruolo !== 'admin') throw new Error('Solo il titolare può nominare un vice.');
+    if (ruolo === 'vice' && CHI.ruolo !== 'admin' && !(x && x.ruolo === 'vice')) throw new Error('Solo il titolare può nominare un vice.');   // un vice che salva la propria scheda resta vice
     if (x && x.ruolo === 'admin') ruolo = 'admin';
     if (ruolo === 'personale' && !sezioni.length) throw new Error('Scegli almeno una sezione.');
     const v = {email, nome, ruolo, sezioni: ruolo === 'personale' ? sezioni : Object.keys(SEZIONI_PANNELLO), promemoria: !!dati.promemoria, copia: dati.copia !== false};
