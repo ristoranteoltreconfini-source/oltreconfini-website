@@ -1476,7 +1476,7 @@ async function apiPrenSalva_(iso, r, id, forza) {
   if (m === null) throw new Error('Scegli l’orario.');
   if (!(n >= 1 && n <= 300)) throw new Error('Indica quante persone.');
   if (nm.length < 2) throw new Error('Scrivi il nome di chi prenota.');
-  if (!telValido_(tel)) throw new Error('Il telefono non sembra valido: cellulare (3…) o fisso (0…); se è estero scrivi il prefisso, es. +41 79 123 45 67.');
+  if (tel && !telValido_(tel)) throw new Error('Il telefono non sembra valido: cellulare (3…) o fisso (0…); se è estero scrivi il prefisso, es. +41 79 123 45 67.');   // dal pannello è facoltativo (prenotazioni dall'agenda)
   if (em) { const ev = await emailValida_(em); if (ev !== 'ok') throw new Error(ev === 'usaegetta' ? 'È un’email «usa e getta»: chiedi al cliente un indirizzo vero.' : ev === 'dominio' ? 'L’email non può ricevere messaggi (dopo la @ c’è un errore?): ricontrollala con il cliente.' : 'L’email non è scritta correttamente.'); }
   if (g < now.g) throw new Error('Quel giorno è già passato.');
   const serv = serviziPr_(cfg, g);
@@ -1496,7 +1496,7 @@ async function apiPrenSalva_(iso, r, id, forza) {
     if (avvisi.length && !forza) return {avvisi};
     let b;
     if (vecchia) { b = vecchia; const cambia = b.m !== mm || b.n !== n; Object.assign(b, {m: mm, k, n, nm, tel, em, no, al: !!r.al, tv}); if (cambia) { b.r = 0; b.w = 0; b.eta = 0; } b.cambiata = cambia; }
-    else { b = {id: Utilities.getUuid().replace(/-/g, '').toLowerCase().slice(0, 32), m: mm, k, n, nm, tel, em, no, al: !!r.al, lg: 'it', o: 'p', s: 'ok', ca: now.abs, r: 0, w: 0, eta: 0, tv, by: CHI ? CHI.email : ''}; lista.push(b); }
+    else { b = {id: Utilities.getUuid().replace(/-/g, '').toLowerCase().slice(0, 32), m: mm, k, n, nm, tel, em, no, al: !!r.al, lg: 'it', o: 'p', s: 'ok', ca: now.abs, r: 0, w: 0, eta: 0, tv, by: CHI ? CHI.email : ''}; if (!tel && !em) b.fx = 1;   // senza recapiti: niente controlli automatici di ritardo lista.push(b); }
     prScrivi_(iso, lista); return {b, nuova: !vecchia};
   });
   if (res.avvisi) return {avvisi: res.avvisi};
