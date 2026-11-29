@@ -36,7 +36,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="preload" href="/media/fonts/jost-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/media/fonts/cormorant-garamond-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-bHLXL9gleTcEYBfVPURonnfLXCc21odj/bPW9imw02Q=' 'sha256-ARRMiuXkAUcKiN7hAjh9UmxkdL4Hy6WTJQwiGeu1bhU=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; font-src 'self'; manifest-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-2KpiM7E5gC+kkddWazhOQDCwM80h0IfnhsAsyJY3F50=' 'sha256-ARRMiuXkAUcKiN7hAjh9UmxkdL4Hy6WTJQwiGeu1bhU=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; font-src 'self'; manifest-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script type="application/ld+json">
 [{"@context": "https://schema.org", "@type": "Restaurant", "@id": "https://oltreconfini.it/#restaurant", "name": "Oltreconfini Ristorante Pizzeria", "alternateName": "Oltreconfini", "url": "https://oltreconfini.it/", "logo": "https://oltreconfini.it/media/logo.png", "image": ["https://oltreconfini.it/media/og-image.jpg", "https://oltreconfini.it/media/foto/sala-archi.jpg", "https://oltreconfini.it/media/foto/pizze-forno.jpg", "https://oltreconfini.it/media/foto/fritto-misto.jpg", "https://oltreconfini.it/media/foto/forno.jpg"], "description": "Ristorante pizzeria a Bisuschio (Varese), vicino al confine svizzero: pizza al forno a legna anche da asporto, pesce, carne e pranzo di lavoro dal lunedì al sabato.", "telephone": "+39 0332 475287", "email": "info@oltreconfini.it", "address": {"@type": "PostalAddress", "streetAddress": "Via Giuseppe Mazzini 82", "addressLocality": "Bisuschio", "postalCode": "21050", "addressRegion": "VA", "addressCountry": "IT"}, "geo": {"@type": "GeoCoordinates", "latitude": 45.871, "longitude": 8.87}, "hasMap": "https://www.google.com/maps/search/?api=1&query=Oltreconfini+Via+Giuseppe+Mazzini+82+Bisuschio", "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "opens": "12:00", "closes": "14:30"}, {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "opens": "19:00", "closes": "22:30"}], "servesCuisine": ["Pizza", "Italiana", "Pesce", "Carne", "Calabrese"], "acceptsReservations": true, "hasMenu": "https://oltreconfini.it/#menu", "priceRange": "€€", "currenciesAccepted": "EUR", "areaServed": ["Bisuschio", "Arcisate", "Induno Olona", "Porto Ceresio", "Viggiù", "Besano", "Varese", "Mendrisio", "Stabio", "Lugano"], "founder": {"@type": "Person", "name": "Francesco Mannarino"}, "foundingDate": "2026-10-30", "legalName": "Mannarino Francesco", "vatID": "IT04166550121", "sameAs": ["https://www.instagram.com/oltreconfini_bisuschio/"]}, {"@context": "https://schema.org", "@type": "WebSite", "@id": "https://oltreconfini.it/#website", "url": "https://oltreconfini.it/", "name": "Oltreconfini", "inLanguage": ["it", "en", "de", "fr"], "publisher": {"@id": "https://oltreconfini.it/#restaurant"}}]
 </script>
@@ -4250,7 +4250,7 @@ function promoDialog(list){
         `<div class="ph">${fo.mia ? `<picture><img src="/foto/${f}=w900" alt="" referrerpolicy="no-referrer"></picture>` : `<picture><source type="image/webp" srcset="${BASE}media/foto/${f}-900.webp"><img src="${BASE}media/foto/${f}-900.webp" alt=""></picture>`}</div>` +
         `<div class="ct"><div class="eyebrow">${esc(t.promo_e)}</div><h2 id="pdlg-t" class="${lenC(a.text[lang])}">${esc(a.text[lang])}</h2>` + (a.sub[lang] ? `<p class="sub ${a.sub[lang].length > 70 ? 'l3' : ''}">${esc(a.sub[lang])}</p>` : '') +
         (pts.length ? `<ul>${pts.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '') +
-        `<div class="ctas"><a class="btn solid pulse" href="#prenota">${esc(t.promo_cta)}</a>` +
+        `<div class="ctas"><a class="btn solid pulse" href="#prenota"${bkAttr(evGiorno(a.text.it + ' ' + a.sub.it), a.text.it)}>${esc(t.promo_cta)}</a>` +
         `<a class="btn" href="tel:+390332475287">${esc(t.fab_call)} +39 0332 475287</a></div>` +
         (list.length > 1 ? `<div class="pnav"><button type="button" data-d="-1" aria-label="‹">‹</button><span>${k + 1} / ${list.length}</span><button type="button" data-d="1" aria-label="›">›</button></div>` : '') +
         `<button type="button" class="later">${esc(t.promo_later)}</button></div></div>`;
@@ -4292,7 +4292,7 @@ function renderPromo(sel){
   box.innerHTML = `<div class="bg">${pic}</div>${decorHTML(th, 'section')}` +
     `<div class="in"><div class="frame"><div class="eyebrow">${esc(t.promo_e)}</div><h2 class="${lenC(a.text[lang])}">${esc(a.text[lang])}</h2>` +
     (a.sub[lang] ? `<p class="sub">${esc(a.sub[lang])}</p>` : '') + (pts.length ? `<ul>${pts.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '') +
-    `<div class="ctas"><a class="btn solid pulse" href="#prenota">${esc(t.promo_cta)}</a>` +
+    `<div class="ctas"><a class="btn solid pulse" href="#prenota"${bkAttr(evGiorno(a.text.it + ' ' + a.sub.it), a.text.it)}>${esc(t.promo_cta)}</a>` +
     `<a class="btn" href="tel:+390332475287">${esc(t.fab_call)} +39 0332 475287</a>` + (hasMenu ? `<a class="btn" href="#menu">${esc(t.promo_menu)}</a>` : '') + `</div></div>` +
     (altre ? `<div class="more"><div class="eyebrow">${esc(t.promo_more)}</div><div class="more-l">${altre}</div></div>` : '') + `</div>`;
   const bi = box.querySelector('.bg img');   // se la foto caricata non si apre, si usa quella dei calici
@@ -4321,7 +4321,8 @@ function promoBar(list){
 // hide the bar while the big banner itself is on screen
 if ('IntersectionObserver' in window) new IntersectionObserver(es => { const b = $('#promobar'); if (b) b.classList.toggle('away', es[0].isIntersecting); }).observe($('#promo'));
 function checkDate(){ fillBookTimes(); }
-document.addEventListener('change', e => { if (e.target.id === 'f-date') { e.target.dataset.touched = '1'; fillBookTimes(); } });
+document.addEventListener('change', e => { if (e.target.id === 'f-time') BK_PREF = '';
+  if (e.target.id === 'f-date') { BK_PREF = ''; e.target.dataset.touched = '1'; fillBookTimes(); } });
 
 /* ---------- sheet 5: wine list (feeds the sommelier) ---------- */
 let VINI_P = Promise.resolve();
@@ -5179,6 +5180,26 @@ const BK = {
 var BK_INIT = false;
 let OPN_URL = '';      // indirizzo del sistema del ristorante (scheda Impostazioni, riga «opinioni»)
 const bkT = (k, o) => String(BK[lang][k] || BK.it[k]).replace(/\{(\w)\}/g, (_, x) => x === 't' ? BK_TEL : o && o[x] != null ? o[x] : '');
+// «Prenota» di un evento: data, pranzo o cena e nome dell'evento già compilati nel modulo
+var BK_PREF = '';
+function evGiorno(txt){
+  const MESI_IT = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+  const FESTE_IT = [[/pranzo di natale|natale.*25/, 25, 12], [/santo stefano/, 26, 12], [/vigilia/, 24, 12], [/san silvestro|capodanno/, 31, 12], [/epifania/, 6, 1], [/san valentino/, 14, 2], [/ferragosto/, 15, 8]];
+  const s = String(txt || '').toLowerCase(), m = s.match(new RegExp('(\\d{1,2})°?\\s+(' + MESI_IT.join('|') + ')'));
+  let g, me; if (m) { g = +m[1]; me = MESI_IT.indexOf(m[2]) + 1; } else { const f = FESTE_IT.find(x => x[0].test(s)); if (!f) return NaN; g = f[1]; me = f[2]; }
+  let oggi = 0; try { oggi = romeNow().day; } catch(e) { return NaN; }
+  const y = new Date(oggi).getUTCFullYear(); let d = Date.UTC(y, me - 1, g); if (d < oggi) d = Date.UTC(y + 1, me - 1, g); return d;
+}
+function bkAttr(day, nome){ return isNaN(day) || !day ? '' : ` data-bk-d="${day}" data-bk-n="${esc(nome)}"`; }
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[data-bk-d]'); if (!a) return;
+  const dEl = $('#f-date'); if (!dEl) return;
+  const iso = new Date(+a.dataset.bkD).toISOString().slice(0, 10), nome = a.dataset.bkN || '';
+  if ((dEl.min && iso < dEl.min) || (dEl.max && iso > dEl.max)) return;
+  BK_PREF = /pranzo|brunch/i.test(nome) ? 'l' : /cen[ae]|serata|notte|silvestro/i.test(nome) ? 'd' : '';
+  dEl.value = iso; dEl.dataset.touched = '1'; fillBookTimes(); bkFill(null);
+  const no = $('#f-notes'); if (no && nome && !no.value.includes(nome)) no.value = (nome + (no.value ? ' · ' + no.value : '')).slice(0, 300);
+});
 var BK_MAX = 8, BK_ON = null, bkSeq = 0, bkSlots = null, BK_TEL = '+39 0332 475287', BK_KEEP = 0;
 const BK_CACHE = {};
 const bkIso = () => String(($('#f-date') || {}).value || '');
@@ -5196,7 +5217,8 @@ function bkFill(list){
   bkSlots = list;
   sel.innerHTML = list.length ? list.map(([h, s]) => `<option value="${h}"${s === 'pieno' ? ' disabled' : ''}>${h}${s === 'pochi' ? ' · ' + esc(bkT('few')) : s === 'pieno' ? ' · ' + esc(bkT('full')) : ''}</option>`).join('') : '<option value="">—</option>';
   const free = list.filter(x => x[1] !== 'pieno');
-  if (free.some(x => x[0] === prev)) sel.value = prev; else if (free.length) sel.value = free[0][0];   // il primo orario libero (oggi alle 11 → 12:00)
+  const pref = BK_PREF && free.find(x => (+x[0].slice(0, 2) < 16) === (BK_PREF === 'l'));
+  if (pref) sel.value = pref[0]; else if (free.some(x => x[0] === prev)) sel.value = prev; else if (free.length) sel.value = free[0][0];   // il primo orario libero (oggi alle 11 → 12:00)
   const n = bkN(), av = $('#f-avail');
   if (av) { av.hidden = !(list.length && !free.length); av.textContent = list.length && !free.length ? bkT('allFull', {n}) : ''; }
   bkReady();
@@ -5798,7 +5820,7 @@ function renderSpecials(){
     return `<details class="xmenu" open><summary><span class="xt"><span>${esc(x.ev)}</span>${sp.price ? `<small>${esc(sp.price)} € ${esc(t.spec_pp)}</small>` : ''}</span></summary><article class="spec-card${bg ? ' has-bg' : ''}"${bg ? ` style="--bg:url('${bg.replace(/'/g, '%27')}')"` : ''}><div class="sc-in"><div class="eyebrow">${esc(t.spec_eyebrow)}</div><h3>${esc(x.ev)}</h3><div class="sc-orn"><i></i></div>` +
       x.menu.map(sc => `<section class="sc-sec">${sc.h ? `<h4>${esc(sc.h)}</h4>` : ''}${sc.items.length ? `<ul>${sc.items.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}</section>`).join('') +
       (sp.price ? `<div class="sc-pr"><b>${esc(sp.price)} €</b><span>${esc(t.spec_pp)}</span></div>` : '') + (x.note ? `<div class="nt">${esc(x.note)}</div>` : '') +
-      `<a class="btn solid" href="#prenota">${esc(t.cta_book)}</a></div></article></details>`; }).join('');
+      `<a class="btn solid" href="#prenota"${bkAttr(sp.day, sp.it.ev)}>${esc(t.cta_book)}</a></div></article></details>`; }).join('');
   box.hidden = false;
 }
 function loadSpecials(){
@@ -5818,7 +5840,7 @@ function loadSpecials(){
       const a = parseDay(raw(r, I.from)), b = parseDay(raw(r, I.to));
       return !isNaN(a) && today >= a && today <= (isNaN(b) ? a : b);
     }).slice(0, 4).map(r => {
-      const o = {price:clean(raw(r, I.pr) || raw(r, I.pr0)).replace(/\s*€\s*/g, ''), bg:clean(raw(r, I.bg)), it:{ev:clean(raw(r, I.ev)), menu:lines(raw(r, I.menu), 'it'), note:clean(raw(r, I.note))}};
+      const o = {day:(d => isNaN(d) ? parseDay(raw(r, I.from)) : d)(parseDay(raw(r, I.to))), price:clean(raw(r, I.pr) || raw(r, I.pr0)).replace(/\s*€\s*/g, ''), bg:clean(raw(r, I.bg)), it:{ev:clean(raw(r, I.ev)), menu:lines(raw(r, I.menu), 'it'), note:clean(raw(r, I.note))}};
       for (const L of ['en','de','fr']) { const m = lines(raw(r, I[L + 'menu']), L); o[L] = {ev:clean(raw(r, I[L + 'ev'])) || o.it.ev, menu:m.length ? m : o.it.menu, note:clean(raw(r, I[L + 'note'])) || o.it.note}; }
       return o;
     });
