@@ -191,7 +191,7 @@ export class Oltreconfini extends DurableObject {
     this._pronto();
     this.sql.exec('CREATE TABLE IF NOT EXISTS mail_in (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, da TEXT, oggetto TEXT, raw TEXT, esito TEXT)');
     const righe = this.sql.exec("SELECT id, da, oggetto, raw FROM mail_in WHERE esito='altro' ORDER BY id").toArray(), out = [];
-    for (const x of righe) { const r = this.emailRecensione(x.raw, x.oggetto, x.da); out.push({ oggetto: x.oggetto, recensione: r.recensione }); if (r.recensione) this.sql.exec('DELETE FROM mail_in WHERE id=?', x.id); }
+    for (const x of righe) { const r = this.emailRecensione(x.raw, x.oggetto, x.da); out.push({ oggetto: x.oggetto, recensione: r.recensione, da: x.da, from: ((x.raw.slice(0, 20000).match(/^from:[^\n]*/im) || [])[0] || '').slice(0, 120), lettura: (() => { try { return leggiRecensione(x.raw, x.oggetto); } catch (e) { return String(e); } })(), parti: x.raw.length }); if (r.recensione) this.sql.exec('DELETE FROM mail_in WHERE id=?', x.id); }
     this._dopo(); return out;
   }
   // controllo per l'amministratore: quali configurazioni vede il sistema (solo sì/no, mai i valori)
