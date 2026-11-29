@@ -36,7 +36,7 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="preload" href="/media/fonts/jost-latin-300-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/media/fonts/cormorant-garamond-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-2KpiM7E5gC+kkddWazhOQDCwM80h0IfnhsAsyJY3F50=' 'sha256-ARRMiuXkAUcKiN7hAjh9UmxkdL4Hy6WTJQwiGeu1bhU=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; font-src 'self'; manifest-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-sgZIrtL6umhDdYHrYgTG/n8MrJN3EcjXtW5qveHg988=' 'sha256-ARRMiuXkAUcKiN7hAjh9UmxkdL4Hy6WTJQwiGeu1bhU=' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org; font-src 'self'; manifest-src 'self'; connect-src 'self' https://cloudflareinsights.com; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <script type="application/ld+json">
 [{"@context": "https://schema.org", "@type": "Restaurant", "@id": "https://oltreconfini.it/#restaurant", "name": "Oltreconfini Ristorante Pizzeria", "alternateName": "Oltreconfini", "url": "https://oltreconfini.it/", "logo": "https://oltreconfini.it/media/logo.png", "image": ["https://oltreconfini.it/media/og-image.jpg", "https://oltreconfini.it/media/foto/sala-archi.jpg", "https://oltreconfini.it/media/foto/pizze-forno.jpg", "https://oltreconfini.it/media/foto/fritto-misto.jpg", "https://oltreconfini.it/media/foto/forno.jpg"], "description": "Ristorante pizzeria a Bisuschio (Varese), vicino al confine svizzero: pizza al forno a legna anche da asporto, pesce, carne e pranzo di lavoro dal lunedì al sabato.", "telephone": "+39 0332 475287", "email": "info@oltreconfini.it", "address": {"@type": "PostalAddress", "streetAddress": "Via Giuseppe Mazzini 82", "addressLocality": "Bisuschio", "postalCode": "21050", "addressRegion": "VA", "addressCountry": "IT"}, "geo": {"@type": "GeoCoordinates", "latitude": 45.871, "longitude": 8.87}, "hasMap": "https://www.google.com/maps/search/?api=1&query=Oltreconfini+Via+Giuseppe+Mazzini+82+Bisuschio", "openingHoursSpecification": [{"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "opens": "12:00", "closes": "14:30"}, {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], "opens": "19:00", "closes": "22:30"}], "servesCuisine": ["Pizza", "Italiana", "Pesce", "Carne", "Calabrese"], "acceptsReservations": true, "hasMenu": "https://oltreconfini.it/#menu", "priceRange": "€€", "currenciesAccepted": "EUR", "areaServed": ["Bisuschio", "Arcisate", "Induno Olona", "Porto Ceresio", "Viggiù", "Besano", "Varese", "Mendrisio", "Stabio", "Lugano"], "founder": {"@type": "Person", "name": "Francesco Mannarino"}, "foundingDate": "2026-10-30", "legalName": "Mannarino Francesco", "vatID": "IT04166550121", "sameAs": ["https://www.instagram.com/oltreconfini_bisuschio/"]}, {"@context": "https://schema.org", "@type": "WebSite", "@id": "https://oltreconfini.it/#website", "url": "https://oltreconfini.it/", "name": "Oltreconfini", "inLanguage": ["it", "en", "de", "fr"], "publisher": {"@id": "https://oltreconfini.it/#restaurant"}}]
 </script>
@@ -4063,6 +4063,7 @@ function setupBookDate(){
   const dEl = $('#f-date'); if (!dEl) return; let n; try { n = romeNow(); } catch(e) { return; }
   const iso = d => new Date(d).toISOString().slice(0, 10);
   dEl.min = iso(n.day); dEl.max = iso(n.day + RULES.days * 864e5);
+  if (BK_LINK && bkEvento(BK_LINK.d, BK_LINK.n, BK_LINK.p)) BK_LINK = null;
   if (!dEl.dataset.touched) { const f = firstBookDay(); if (f !== null) dEl.value = iso(f); }
   fillBookTimes();
 }
@@ -5193,13 +5194,19 @@ function evGiorno(txt){
 function bkAttr(day, nome){ return isNaN(day) || !day ? '' : ` data-bk-d="${day}" data-bk-n="${esc(nome)}"`; }
 document.addEventListener('click', e => {
   const a = e.target.closest && e.target.closest('a[data-bk-d]'); if (!a) return;
-  const dEl = $('#f-date'); if (!dEl) return;
-  const iso = new Date(+a.dataset.bkD).toISOString().slice(0, 10), nome = a.dataset.bkN || '';
-  if ((dEl.min && iso < dEl.min) || (dEl.max && iso > dEl.max)) return;
-  BK_PREF = /pranzo|brunch/i.test(nome) ? 'l' : /cen[ae]|serata|notte|silvestro/i.test(nome) ? 'd' : '';
-  dEl.value = iso; dEl.dataset.touched = '1'; fillBookTimes(); bkFill(null);
-  const no = $('#f-notes'); if (no && nome && !no.value.includes(nome)) no.value = (nome + (no.value ? ' · ' + no.value : '')).slice(0, 300);
+  if (bkEvento(new Date(+a.dataset.bkD).toISOString().slice(0, 10), a.dataset.bkN || '')) { fillBookTimes(); bkFill(null); }
 });
+function bkEvento(iso, nome, pasto){
+  const dEl = $('#f-date'); if (!dEl || !/^\d{4}-\d{2}-\d{2}$/.test(iso) || !dEl.min) return false;
+  if (iso < dEl.min || (dEl.max && iso > dEl.max)) return false;
+  BK_PREF = /^(l|pranzo)$/i.test(pasto || '') || (!pasto && /pranzo|brunch/i.test(nome)) ? 'l' : /^(d|cena)$/i.test(pasto || '') || (!pasto && /cen[ae]|serata|notte|silvestro/i.test(nome)) ? 'd' : '';
+  dEl.value = iso; dEl.dataset.touched = '1';
+  nome = String(nome || '').slice(0, 80);
+  const no = $('#f-notes'); if (no && nome && !no.value.includes(nome)) no.value = (nome + (no.value ? ' · ' + no.value : '')).slice(0, 300);
+  return true;
+}
+// link dei post (es. oltreconfini.it/natale → ?prenota=2026-12-25&pasto=pranzo&nota=Pranzo di Natale): usato una volta, quando il modulo è pronto
+var BK_LINK = (() => { try { const q = new URLSearchParams(location.search); return q.get('prenota') ? {d:q.get('prenota'), p:q.get('pasto') || '', n:q.get('nota') || ''} : null; } catch(e) { return null; } })();
 var BK_MAX = 8, BK_ON = null, bkSeq = 0, bkSlots = null, BK_TEL = '+39 0332 475287', BK_KEEP = 0;
 const BK_CACHE = {};
 const bkIso = () => String(($('#f-date') || {}).value || '');

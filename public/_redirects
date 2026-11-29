@@ -2,3 +2,4 @@
 /menu-del-giorno /#pranzo 301
 /prenota /#prenota 301
 /prenota/ /#prenota 301
+/natale /?prenota=2026-12-25&pasto=pranzo&nota=Pranzo+di+Natale#prenota 302
