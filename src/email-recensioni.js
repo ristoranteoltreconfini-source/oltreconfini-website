@@ -5,10 +5,10 @@ const b64 = s => { try { const b = atob(s.replace(/\s+/g, '')), u = new Uint8Arr
 function parti(raw) {                      // tutte le parti testuali, decodificate
   const out = [], vai = (blocco) => {
     const i = blocco.search(/\r?\n\r?\n/); if (i < 0) return;
-    const h = blocco.slice(0, i), body = blocco.slice(i).trim(), ct = (h.match(/content-type:\s*([^;\r\n]+)/i) || [])[1] || 'text/plain';
+    const h = blocco.slice(0, i), body = blocco.slice(i).trim(), ct = (h.match(/^content-type:\s*([^;\r\n]+)/im) || [])[1] || 'text/plain';
     const bd = (h.match(/boundary="?([^";\r\n]+)"?/i) || [])[1];
     if (/multipart/i.test(ct) && bd) { body.split('--' + bd).slice(1).forEach(p => { if (!/^--/.test(p)) vai(p.replace(/^\r?\n/, '')); }); return; }
-    const enc = (h.match(/content-transfer-encoding:\s*(\S+)/i) || [])[1] || '';
+    const enc = (h.match(/^content-transfer-encoding:\s*(\S+)/im) || [])[1] || '';
     const t = /base64/i.test(enc) ? b64(body) : /quoted/i.test(enc) ? qp(body) : body;
     out.push({ ct: ct.toLowerCase(), t });
   };
