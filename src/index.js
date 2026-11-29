@@ -175,7 +175,9 @@ export class Oltreconfini extends DurableObject {
     this._pronto();
     this.sql.exec('CREATE TABLE IF NOT EXISTS mail_in (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, da TEXT, oggetto TEXT, raw TEXT, esito TEXT)');
     let r = { nome: '', stelle: 0, commento: '' };
-    if (/google\.com$/i.test(da) && !/forwarding-noreply/i.test(da)) { try { r = leggiRecensione(raw, oggetto); } catch (e) {} }
+    // inoltrata da Gmail: il mittente «di busta» è Gmail, quello vero è nell'intestazione From
+    const daH = ((raw.slice(0, 20000).match(/^from:[^\n]*?([\w.+-]+@[\w.-]+)/im) || [])[1] || '').toLowerCase();
+    if ([da, daH].some(x => /@(\w+\.)*google\.com>?$/i.test(String(x).trim())) && !/forwarding-noreply/i.test(da + daH)) { try { r = leggiRecensione(raw, oggetto); } catch (e) {} }
     const ok = r.stelle >= 1 && r.stelle <= 5;
     this.sql.exec('INSERT INTO mail_in (ts, da, oggetto, raw, esito) VALUES (?,?,?,?,?)', Date.now(), da, oggetto, raw.slice(0, 200000), ok ? 'recensione' : 'altro');
     this.sql.exec('DELETE FROM mail_in WHERE id NOT IN (SELECT id FROM mail_in ORDER BY id DESC LIMIT 30)');      // si tengono solo le ultime, per controllo
@@ -183,6 +185,14 @@ export class Oltreconfini extends DurableObject {
     let h = 0; const k = r.nome + '|' + r.commento + '|' + new Date().toISOString().slice(0, 10); for (let i = 0; i < k.length; i++) h = (h * 31 + k.charCodeAt(i)) >>> 0;
     B.gbpScrivi_([{ reviewId: 'mail-' + h.toString(36), starRating: ['', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE'][r.stelle], comment: r.commento, createTime: new Date().toISOString() }]);
     return { recensione: true };
+  }
+  // ripassa le ultime email arrivate a recensioni@ (dopo una correzione del riconoscimento)
+  rielabora() {
+    this._pronto();
+    this.sql.exec('CREATE TABLE IF NOT EXISTS mail_in (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, da TEXT, oggetto TEXT, raw TEXT, esito TEXT)');
+    const righe = this.sql.exec("SELECT id, da, oggetto, raw FROM mail_in WHERE esito='altro' ORDER BY id").toArray(), out = [];
+    for (const x of righe) { const r = this.emailRecensione(x.raw, x.oggetto, x.da); out.push({ oggetto: x.oggetto, recensione: r.recensione }); if (r.recensione) this.sql.exec('DELETE FROM mail_in WHERE id=?', x.id); }
+    this._dopo(); return out;
   }
   // controllo per l'amministratore: quali configurazioni vede il sistema (solo sì/no, mai i valori)
   stato() { const e = this.env, s = k => !!(e[k] && String(e[k]).trim()); return { google: s('GOOGLE_CLIENT_ID') && s('GOOGLE_CLIENT_SECRET'), gemini: s('GEMINI_API_KEY'), email: s('RESEND_API_KEY'), titolare: s('OWNER_EMAIL'), sito: e.SITO || '' }; }
@@ -238,6 +248,7 @@ export default {
     if (/^\/(dati\/d\/|foto\/|api$|evento\/|pannello(\/[a-z-]+)?$)/.test(p)) return stub(env).fetch(req);
     if (p === '/_importa' && req.method === 'POST') { if (!ammin(req, env)) return new Response('No', { status: 403 }); return json(await stub(env).importa(await req.json())); }
     if (p === '/_stato') { if (!ammin(req, env)) return new Response('No', { status: 403 }); const s = k => !!(env[k] && String(env[k]).trim()); return json({ worker: { google: s('GOOGLE_CLIENT_ID') && s('GOOGLE_CLIENT_SECRET'), gemini: s('GEMINI_API_KEY') }, sistema: await stub(env).stato() }); }
+    if (p === '/_rielabora' && req.method === 'POST') { if (!ammin(req, env)) return new Response('No', { status: 403 }); return json(await stub(env).rielabora()); }
     if (p === '/_link') { if (!ammin(req, env)) return new Response('No', { status: 403 }); return json({ link: await stub(env).linkDi(url.searchParams.get('email')) }); }
     return env.ASSETS.fetch(req);
   },
