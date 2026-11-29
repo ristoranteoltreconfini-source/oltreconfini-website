@@ -100,7 +100,28 @@ h3.sub{font:600 15px sans-serif;margin:16px 0 8px}
 .pn-ore{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.pn-ore .btn{padding:10px 0}.pn-num{display:flex;align-items:center;gap:16px}.pn-num b{font-size:24px;min-width:34px;text-align:center}.pn-num .btn{width:56px;font-size:22px}.pn-dlg details{margin-top:12px}.pn-dlg details input{margin-top:8px}
 .pn-riga{display:grid;grid-template-columns:24px 92px 1fr 64px;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid #e7e1d4}.pn-riga .no{grid-column:2/5}.pn-riga.dub{background:#fff4cf}
 </style></head><body>
-<header><h1>Oltreconfini<small>Pannello</small></h1><nav id="tabs"></nav></header>
+<header><h1>Oltreconfini<small>Pannello</small></h1><nav id="tabs"></nav><button type="button" id="guida-b" style="position:absolute;top:10px;right:12px;background:none;border:1px solid #c9ae7c;color:#c9ae7c;border-radius:20px;padding:4px 12px;font:inherit;font-size:13px;cursor:pointer">❓ Guida</button></header>
+<div id="guida" hidden style="position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.55);overflow:auto;padding:16px"><div style="background:#fff;color:#222;max-width:640px;margin:0 auto;border-radius:10px;padding:20px 22px;font-size:15px;line-height:1.5">
+<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Guida del pannello</h2><button type="button" id="guida-x" class="btn light">Chiudi</button></div>
+<p><b>Tutto quello che salvi qui compare sul sito in pochi secondi.</b> Le traduzioni (inglese, tedesco, francese) si fanno da sole.</p>
+<h3>Prenotazioni</h3><ul>
+<li>Le prenotazioni dal sito arrivano qui; titolare e vice ricevono una copia per email (si toglie in Configurazione → Persone).</li>
+<li><b>⚡ Rapida</b>: per chi prenota al telefono, bastano nome, persone e orario.</li>
+<li><b>📷 Dall’agenda</b>: fotografa l’agenda di carta e il pannello inserisce le prenotazioni. Controlla prima di confermare.</li>
+<li>Segna <b>Arrivato</b> quando il cliente arriva: il giorno dopo gli parte l’email «Grazie della visita» con il link per la recensione Google.</li>
+<li><b>Da contattare</b>: clienti in ritardo; li trovi in cima con il telefono.</li>
+<li>Notifiche sul telefono: nuova prenotazione, da contattare, disdetta per oggi (attivale dal pannello sul telefono).</li></ul>
+<h3>Menù settimana</h3><ul><li>I piatti del pranzo di lavoro giorno per giorno. <b>📷 Dalla foto del menù</b> li compila da una foto. Qui ci sono anche i prezzi delle formule.</li></ul>
+<h3>Orari</h3><ul><li>Gli orari di ogni giorno. Per un giorno diverso (festività, ferie) non toccarli: usa <b>Eventi in arrivo e avvisi</b> → Chiusura od Orario speciale.</li></ul>
+<h3>Piatti e pizze · Vini · Bevande · Domande</h3><ul><li>Tocca una voce per modificarla, <b>Nuovo</b> per aggiungerla. Gli allergeni sono obbligatori: se ne manca uno il pannello avvisa.</li></ul>
+<h3>Eventi</h3><ul><li>Menù speciali (Natale, San Valentino…): accendi <b>Attivo</b>, metti «Si vede dal» e il <b>giorno dell’evento</b>.</li>
+<li>Sotto il nome trovi il <b>link per i post</b> (tasto Copia): apre la prenotazione già compilata con data e pranzo/cena. Scrivi «Pranzo…» o «Cena…» nel nome.</li></ul>
+<h3>Eventi in arrivo e avvisi</h3><ul><li><b>Chiusura</b> (giorno o solo pranzo/cena), <b>Orario speciale</b>, <b>Avviso</b> in cima al sito, <b>Promozione</b> con foto, <b>Pizza della settimana</b>, <b>Tema</b> (es. Natale).</li></ul>
+<h3>Opinioni</h3><ul><li>Le recensioni Google arrivate per email: le leggi qui e puoi rispondere su Google.</li></ul>
+<h3>Configurazione</h3><ul><li><b>Persone</b>: chi entra nel pannello (con il suo account Google), cosa vede e se riceve le copie delle prenotazioni.</li>
+<li><b>Prenotazioni</b>: posti, orari prenotabili, giorni di anticipo, avvisi.</li>
+<li><b>Controllo del sistema</b>: se qualcosa non va, guarda qui per primo.</li></ul>
+<p style="color:#777;font-size:13px">Problemi o dubbi: scrivi al titolare.</p></div></div>
 <main id="main"></main><div id="toast"></div><div id="busy">Un attimo…</div>
 <script>
 var PREN0=__PREN0__,PERM=__PERM__,RUOLO='__RUOLO__',SITO='__SITO__',CHIAVE='__CHIAVE__',IA='__IA__',TAB='__TAB__',PRR=__PRRIGHE__;
@@ -238,6 +259,7 @@ function fromIso(s){var m=String(s||'').match(/(\d{4})-(\d{2})-(\d{2})/);return 
 function alNum(s){return String(s||'').split(/[^\d]+/).map(Number).filter(function(n){return n>=1&&n<=14})}
 function alTxt(a){a=a.slice().sort(function(x,y){return x-y});return a.length>1?a.slice(0,-1).join(', ')+' e '+a[a.length-1]:(a[0]?String(a[0]):'')}
 function tabs(){$('#tabs').innerHTML=Object.keys(SEZ).filter(function(k){return !SEZ[k].nascosta||k===cur}).map(function(k){return '<button class="'+(k===cur?'on':'')+'" data-k="'+k+'">'+SEZ[k].nome+'</button>'}).join('')}
+$('#guida-b').onclick=function(){$('#guida').hidden=false};$('#guida-x').onclick=function(){$('#guida').hidden=true};$('#guida').onclick=function(ev){if(ev.target.id==='guida')ev.target.hidden=true};
 $('#tabs').onclick=function(ev){var b=ev.target.closest('button');if(!b)return;cur=b.dataset.k;cerca='';tabs();apri()};
 /* ---- orari della settimana e regole per prenotazioni/asporto ---- */
 var GIORNI=['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato','Domenica'];
