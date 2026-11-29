@@ -18,6 +18,7 @@ const testo = html => html.replace(/<(style|script)[\s\S]*?<\/\1>/gi, ' ').repla
   .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&rsquo;/g, '’').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/[ \t]+/g, ' ');
 const RUMORE = /rispondi|reply|leggi|visualizza|google llc|amphitheatre|annulla l'iscrizione|unsubscribe|ricevi questa email|privacy|gestisci|business profile|profilo dell.attività|scarica l.app|©/i;
 
+export function diagnosi(raw) { const P = parti(raw), html = P.find(p => /html/.test(p.ct)), pl = P.find(p => /plain/.test(p.ct)); return { tipi: P.map(p => p.ct), plain: (pl ? pl.t : '').slice(0, 1500), img: html ? [...new Set((html.t.match(/<img[^>]*>/gi) || []).map(x => x.replace(/src="[^"]{60,}"/, m => m.slice(0, 90) + '…"')))].slice(0, 15) : [] }; }
 export function leggiRecensione(raw, oggetto) {
   const P = parti(raw), html = P.find(p => /html/.test(p.ct)), pl = P.find(p => /plain/.test(p.ct));
   const t = (pl && pl.t.trim().length > 40 ? pl.t : html ? testo(html.t) : (pl || {}).t || '').replace(/\r/g, '');
