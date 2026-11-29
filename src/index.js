@@ -66,6 +66,9 @@ export class Oltreconfini extends DurableObject {
         if (!v) return new Response('Non trovato', { status: 404 });
         return new Response(csv(v), { headers: { 'content-type': 'text/csv; charset=utf-8', 'cache-control': 'public, max-age=15', 'access-control-allow-origin': '*' } });
       }
+      // link corto di un evento per i post (oltreconfini.it/evento/<nome>): apre il modulo con data, pranzo/cena e nome
+      m = p.match(/^\/evento\/([a-z0-9-]{1,80})\/?$/);
+      if (m) return evento(m[1]);
       m = p.match(/^\/foto\/([\w-]+)(?:=w\d+)?$/);
       if (m) return await this.foto(m[1]);
       // il sito: posti liberi, prenotazioni, opinioni (come prima l'App web di Google)
@@ -194,6 +197,25 @@ export class Oltreconfini extends DurableObject {
   }
 }
 
+const slug = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+function giornoIso(v) {
+  const s = String(v || '').trim(); let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (m) return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+  if (/^\d{4}-\d{2}-\d{2}T/.test(s)) { const d = new Date(s); if (!isNaN(d)) return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(d); }
+  m = s.match(/^\d{4}-\d{2}-\d{2}/); return m ? m[0] : '';
+}
+function evento(nome) {
+  const v = leggiFoglio('1pUILHxGPZY4pVVKz30u6kKz4qjc-2VkfM_wvNrxw9yI', 'Eventi') || [], h = (v[0] || []).map(x => String(x).toLowerCase());
+  const c = t => h.findIndex(x => x.startsWith(t)), iE = c('evento'), iAl = c('al'), iDal = c('dal'), iOn = c('attivo');
+  const r = v.slice(1).filter(x => slug(x[iE]) === nome).sort((a, b) => (/^s/i.test(b[iOn]) ? 1 : 0) - (/^s/i.test(a[iOn]) ? 1 : 0))[0];
+  let dove = '/#prenota';
+  if (r) {
+    const d = giornoIso(r[iAl]) || giornoIso(r[iDal]), n = String(r[iE]).trim();
+    const pasto = /pranzo|brunch/i.test(n) ? 'pranzo' : /cen[aeo]|serata|notte|silvestro|capodanno|valentin|vigilia|halloween|aperitivo/i.test(n) ? 'cena' : '';
+    if (d) dove = '/?' + new URLSearchParams(Object.assign({ prenota: d }, pasto ? { pasto } : {}, { nota: n })) + '#prenota';
+  }
+  return new Response(null, { status: 302, headers: { location: dove, 'cache-control': 'no-store' } });
+}
 const csv = v => {
   let n = v.length; while (n > 0 && !(v[n - 1] || []).some(x => x !== '')) n--;
   let c = 0; v.slice(0, n).forEach(r => { for (let j = r.length - 1; j >= 0; j--) if (r[j] !== '') { c = Math.max(c, j + 1); break; } });
@@ -213,7 +235,7 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url), p = url.pathname;
     if (url.hostname === 'www.oltreconfini.it') { url.hostname = 'oltreconfini.it'; return Response.redirect(url.toString(), 301); }   // un solo indirizzo per Google
-    if (/^\/(dati\/d\/|foto\/|api$|pannello(\/[a-z-]+)?$)/.test(p)) return stub(env).fetch(req);
+    if (/^\/(dati\/d\/|foto\/|api$|evento\/|pannello(\/[a-z-]+)?$)/.test(p)) return stub(env).fetch(req);
     if (p === '/_importa' && req.method === 'POST') { if (!ammin(req, env)) return new Response('No', { status: 403 }); return json(await stub(env).importa(await req.json())); }
     if (p === '/_stato') { if (!ammin(req, env)) return new Response('No', { status: 403 }); const s = k => !!(env[k] && String(env[k]).trim()); return json({ worker: { google: s('GOOGLE_CLIENT_ID') && s('GOOGLE_CLIENT_SECRET'), gemini: s('GEMINI_API_KEY') }, sistema: await stub(env).stato() }); }
     if (p === '/_link') { if (!ammin(req, env)) return new Response('No', { status: 403 }); return json({ link: await stub(env).linkDi(url.searchParams.get('email')) }); }

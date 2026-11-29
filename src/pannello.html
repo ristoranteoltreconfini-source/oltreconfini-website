@@ -995,7 +995,12 @@ function scheda(i,pre,dopoCopia,forza){var iaFatto=false,iaRis=null,iaTok=0,dupO
     bt.onclick=function(){var nv=menuInOrdine(mt.value);if(nv&&nv!==mt.value){mt.value=nv;toast('Fatto: un piatto per riga. Controlla e tocca Salva')}else toast('Il menù è già in ordine');mt.style.height=Math.min(600,mt.scrollHeight+4)+'px';anteprima()};
     mt.parentNode.insertBefore(bt,mt.nextSibling);mt.parentNode.insertBefore(pv,bt.nextSibling);mt.addEventListener('input',function(){clearTimeout(anteprima.t);anteprima.t=setTimeout(anteprima,250)});
     if(mt.value&&!/\n/.test(mt.value.trim())&&mt.value.length>90){var nv0=menuInOrdine(mt.value);if(nv0&&nv0!==mt.value){mt.value=nv0;toast('Ho messo il menù in ordine, un piatto per riga: controlla e tocca Salva')}}
-    mt.style.minHeight='180px';mt.style.height=Math.min(600,mt.scrollHeight+4)+'px';anteprima()}}
+    mt.style.minHeight='180px';mt.style.height=Math.min(600,mt.scrollHeight+4)+'px';anteprima()}
+    var ne=document.querySelector('#frm .f[data-h="evento"] input');if(ne){var lk=document.createElement('div');lk.className='hint';lk.style.margin='8px 0 0';
+    var sl=function(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60)};
+    var mostra=function(){var u=sl(ne.value)?location.origin+'/evento/'+sl(ne.value):'';lk.innerHTML=u?'Link per i post (apre la prenotazione già compilata, dopo il salvataggio): <b style="word-break:break-all">'+e(u)+'</b> <button type="button" class="btn light" style="padding:4px 10px;margin-left:6px">Copia</button>':'';
+      var b=lk.querySelector('button');if(b)b.onclick=function(){(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){toast('Link copiato')},function(){prompt('Copia il link:',u)})}};
+    ne.parentNode.appendChild(lk);ne.addEventListener('input',mostra);mostra()}}
   function vis(){document.querySelectorAll('#frm .f[data-se]').forEach(function(f){var se=JSON.parse(f.dataset.se),ok=true;Object.keys(se).forEach(function(h){var el=document.querySelector('#frm .f[data-h="'+h+'"] [data-k]');if(el&&el.value!==se[h])ok=false});f.style.display=ok?'':'none'})}
   // contatore dei caratteri: oltre il consigliato il titolo resta leggibile ma diventa più piccolo
   function conta(el){var p=el.parentNode.querySelector('.cnt');if(!p)return;var n=el.value.length,id=+el.dataset.ideale;p.textContent=n+' / '+el.dataset.max+' caratteri'+(n>id?' · lungo: sul sito il testo sarà più piccolo (consigliato fino a '+id+')':'');p.style.color=n>id?'#b26b00':''}
