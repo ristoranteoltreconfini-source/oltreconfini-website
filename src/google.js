@@ -79,7 +79,7 @@ export function chiudiSessioni(email) { tabella(); AMB.sql.exec('DELETE FROM ses
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export function pagina(msg, errore) {
   const html = `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
-<title>Oltreconfini · Pannello</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b121c;color:#efe6d2;font:16px/1.5 system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+<title>Oltreconfini · Pannello</title><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/media/icon-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="/media/icon-192.png"><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b121c;color:#efe6d2;font:16px/1.5 system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
 main{max-width:380px}h1{font:italic 34px Georgia,serif;margin:0 0 4px}small{letter-spacing:.25em;color:#c9ae7c;font-size:12px}p{color:#c8c0b0}.e{color:#f0b4a4}
 a.g{display:inline-flex;align-items:center;gap:10px;margin-top:22px;background:#fff;color:#1f1f1f;text-decoration:none;font-weight:600;padding:13px 22px;border-radius:6px}</style></head>
 <body><main><h1>Oltreconfini</h1><small>PANNELLO</small>${msg ? `<p class="${errore ? 'e' : ''}">${msg}</p>` : ''}

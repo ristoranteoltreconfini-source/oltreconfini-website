@@ -96,7 +96,7 @@ export class Oltreconfini extends DurableObject {
         if (!k) return pagina(googleAttivo(this.env) ? '' : 'Usa il link personale ricevuto per email.', !googleAttivo(this.env));
         const out = B.doGet({ parameter: Object.assign(Object.fromEntries(url.searchParams), { k }) });
         this._dopo();
-        if (/html/.test(out.tipo)) out.testo = out.testo.replace('<head>', '<head><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Oltreconfini · Pannello</title>' + PUSH + SHIM);
+        if (/html/.test(out.tipo)) out.testo = out.testo.replace('<head>', '<head><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><title>Oltreconfini · Pannello</title><link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/media/icon-192.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="/media/icon-192.png">' + PUSH + SHIM);
         return risposta(out, { 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'referrer-policy': 'no-referrer' }, k ? 200 : 403);
       }
       // notifiche sul telefono: chiave pubblica e iscrizione del dispositivo (solo chi è nel pannello)
