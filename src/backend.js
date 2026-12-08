@@ -1141,9 +1141,10 @@ function mailLayout_(cfg, o) {
     '<div style="display:none;max-height:0;overflow:hidden;opacity:0">' + esc(o.anteprima || '') + '</div>' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4efe6"><tr><td align="center" style="padding:24px 12px">' +
     '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background:#ffffff;border:1px solid #e4dccb">' +
-    // testata blu notte con il logo
+    // testata blu notte con il logo in testo (niente immagini esterne)
     '<tr><td align="center" bgcolor="#0b121c" style="padding:30px 24px 24px">' +
-      '<img src="' + sito + 'media/logo-hero.png" width="210" alt="Oltreconfini · Ristorante Pizzeria" style="display:block;width:210px;max-width:70%;height:auto;border:0;color:#efe6d2;font:italic 26px ' + S + '">' +
+      '<div style="font:italic 400 38px/1.1 ' + S + ';color:#efe6d2;letter-spacing:.01em">Oltreconfini</div>' +
+      '<div style="margin-top:8px;font:500 10px ' + F + ';letter-spacing:.32em;text-transform:uppercase;color:#c9ae7c">Ristorante &middot; Pizzeria</div>' +
     '</td></tr><tr><td height="3" bgcolor="#c9ae7c" style="font-size:0;line-height:0">&nbsp;</td></tr>' +
     // contenuto
     '<tr><td style="padding:34px 34px 10px;font:16px/1.6 ' + F + ';color:#2a3442">' +
